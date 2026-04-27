@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Fortune | 赛博六壬</title>
+    <style>
+        :root {
+            --cinnabar: #BC322C;
+            --off-white: #F9F9F9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body, html {
+            height: 100%;
+            background-color: var(--off-white);
+            color: var(--cinnabar);
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            padding: 20px;
+        }
+
+        #init-page {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slogan {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            margin-bottom: 60px;
+            white-space: nowrap;
+        }
+
+        .divination-box {
+            width: 100px;
+            height: 160px;
+            margin-bottom: 40px;
+            border: 1.5px solid var(--cinnabar);
+            position: relative;
+            cursor: pointer;
+            background: var(--off-white);
+        }
+
+        .divination-box::before {
+            content: '';
+            position: absolute;
+            top: -8px; left: 15px; right: 15px; height: 1.5px;
+            background: var(--cinnabar);
+        }
+
+        .divination-box .stick-line {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            width: 1.5px;
+            height: 120px;
+            background: var(--cinnabar);
+            transform: translateX(-50%);
+        }
+
+        .hint {
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 0.3em;
+            text-indent: 0.3em;
+        }
+
+        @keyframes subtle-shake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-1.2px, 0.8px) rotate(-1deg); }
+            50% { transform: translate(1.2px, -0.8px) rotate(1deg); }
+            75% { transform: translate(-0.8px, -1.2px) rotate(-0.5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .shaking {
+            animation: subtle-shake 0.15s infinite linear;
+        }
+
+        #result-page {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .result-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 25px;
+        }
+
+        .result-title {
+            font-size: 56px;
+            font-weight: 900;
+            writing-mode: vertical-rl;
+            letter-spacing: 0.3em;
+            border-right: 0.5px solid var(--cinnabar);
+            padding-right: 15px;
+            line-height: 1;
+        }
+
+        .result-desc {
+            writing-mode: vertical-rl;
+            letter-spacing: 0.3em;
+            font-size: 17px;
+            height: 240px;
+            line-height: 1.8;
+            font-weight: 600;
+        }
+
+        .btn-group {
+            margin-top: 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .btn-save {
+            background: var(--cinnabar);
+            color: var(--off-white);
+            border: none;
+            padding: 14px 50px;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+        }
+
+        .btn-back {
+            background: none;
+            border: none;
+            color: var(--cinnabar);
+            font-size: 12px;
+            font-weight: bold;
+            text-decoration: underline;
+            cursor: pointer;
+            opacity: 0.5;
+        }
+
+        #canvas-export { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="init-page">
+            <div class="slogan">别纠结了，算一卦吧。</div>
+            <div class="divination-box" id="box" onclick="startDivination()">
+                <div class="stick-line"></div>
+            </div>
+            <div class="hint">点击起卦</div>
+        </div>
+
+        <div id="result-page">
+            <div class="result-content">
+                <div class="result-title" id="res-name">--</div>
+                <div class="result-desc" id="res-text">--</div>
+            </div>
+            <div class="btn-group">
+                <button class="btn-save" onclick="exportImage()">保存壁纸图片</button>
+                <button class="btn-back" onclick="location.reload()">重新起卦</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="canvas-export" width="1080" height="1920"></canvas>
+
+    <script>
+        const LIU_SHEN = [
+            { name: "大安", desc: "大安事事昌，求财在坤方。失物去不远，宅舍保安康。" },
+            { name: "留连", desc: "留连事难成，求谋日未明。官事只宜缓，去者未回程。" },
+            { name: "速喜", desc: "速喜喜来临，求财向南行。失物申未午，逢人路上寻。" },
+            { name: "赤口", desc: "赤口主口舌，官非切宜防。失物急去寻，行人有惊慌。" },
+            { name: "小吉", desc: "小吉最吉昌，路上好商量。阴人来报喜，失物在坤方。" },
+            { name: "空亡", desc: "空亡事不远，阴人多乖张。求财无利益，行人有灾殃。" }
+        ];
+
+        function getLiuShen(date) {
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            const h = date.getHours();
+            const min = date.getMinutes();
+            
+            let hIndex = 0;
+            if (h >= 23 || h < 1) hIndex = 1;
+            else if (h >= 1 && h < 3) hIndex = 2;
+            else if (h >= 3 && h < 5) hIndex = 3;
+            else if (h >= 5 && h < 7) hIndex = 4;
+            else if (h >= 7 && h < 9) hIndex = 5;
+            else if (h >= 9 && h < 11) hIndex = 6;
+            else if (h >= 11 && h < 13) hIndex = 7;
+            else if (h >= 13 && h < 15) hIndex = 8;
+            else if (h >= 15 && h < 17) hIndex = 9;
+            else if (h >= 17 && h < 19) hIndex = 10;
+            else if (h >= 19 && h < 21) hIndex = 11;
+            else hIndex = 12;
+
+            const index = (m + d + hIndex + min - 2) % 6;
+            return { liuShen: LIU_SHEN[index] };
+        }
+
+        let isProcessing = false;
+        function startDivination() {
+            if(isProcessing) return;
+            isProcessing = true;
+            const box = document.getElementById('box');
+            const now = new Date();
+            const data = getLiuShen(now);
+            window.lastData = data;
+            window.lastTime = now.toLocaleString('zh-CN', { hour12: false });
+            box.classList.add('shaking');
+
+            setTimeout(() => {
+                document.getElementById('init-page').style.display = 'none';
+                document.getElementById('result-page').style.display = 'flex';
+                document.getElementById('res-name').innerText = data.liuShen.name;
+                document.getElementById('res-text').innerText = data.liuShen.desc;
+                box.classList.remove('shaking');
+                isProcessing = false;
+            }, 1500);
+        }
+
+        function exportImage() {
+            const canvas = document.getElementById('canvas-export');
+            const ctx = canvas.getContext('2d');
+            const res = window.lastData.liuShen;
+
+            ctx.fillStyle = "#F9F9F9";
+            ctx.fillRect(0, 0, 1080, 1920);
+            ctx.strokeStyle = "#BC322C";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(60, 60, 960, 1800);
+
+            ctx.fillStyle = "#BC322C";
+            ctx.textAlign = "center";
+            ctx.font = "bold 42px -apple-system, system-ui, sans-serif";
+            ctx.fillText("别纠结了，算一卦吧。", 540, 450);
+
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.font = "bold 160px -apple-system, system-ui, sans-serif";
+            for(let i=0; i<res.name.length; i++) {
+                ctx.fillText(res.name[i], 400, 650 + i*190);
+            }
+
+            ctx.font = "bold 38px -apple-system, system-ui, sans-serif";
+            const descLines = res.desc.split(/[，。]/).filter(s => s.length > 0);
+            descLines.forEach((line, index) => {
+                const lineX = 580 + (index * 70);
+                for(let j=0; j<line.length; j++) {
+                    ctx.fillText(line[j], lineX, 660 + j*52);
+                }
+            });
+
+            ctx.textAlign = "center";
+            ctx.font = "20px monospace";
+            ctx.fillText("CYBER FORTUNE · " + window.lastTime, 540, 1840);
+
+            const link = document.createElement('a');
+            link.download = `CyberFortune_${res.name}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+    </script>
+</body>
+</html>
